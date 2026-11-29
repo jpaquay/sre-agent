@@ -134,7 +134,6 @@ print(f"Per-Agent Service Accounts: {json.dumps(PER_AGENT_SERVICE_ACCOUNTS, inde
 from vertexai import agent_engines
 from vertexai.preview import reasoning_engines
 
-
 def deploy_agent(
     display_name: str,
     module_name: str,
@@ -245,6 +244,7 @@ def deploy_agent(
         "fastapi>=0.110.0",
         "uvicorn>=0.28.0",
         "mcp>=1.20.0",
+        "markdown>=3.5.0",
     ]
 
     remote_app = agent_engines.create(
