@@ -1,33 +1,34 @@
-# 🛡️ NovaSRE — Agent Registration & Testing Guide
+# 🛡️ NovaSRE — Agent Registration & Verification Guide (`europe-west1` Edition)
 
-This guide provides generalized, step-by-step instructions for registering and verifying the **`outage-simulator`** and **`rca-telemetry-expert`** agents in your **Gemini Enterprise** web application across any Google Cloud project.
+This guide provides step-by-step instructions for registering and verifying the **`outage-simulator`** and **`rca-telemetry-expert`** Vertex AI Reasoning Engines in your **Gemini Enterprise** web application.
 
 ---
 
 ## 📋 Dynamic Component & Environment Discovery
 
-Before beginning registration, extract your deployment's active live identifiers from Google Cloud:
+Extract your deployment's active live identifiers from your runtime host project (`<PROJECT_ID>`, region `europe-west1`):
 
 ```bash
-# Set your target project and region
-export GCP_PROJECT_ID=$(gcloud config get-value project)
-export GCP_REGION=${GOOGLE_CLOUD_LOCATION:-"us-central1"}
-export GCP_PROJECT_NUM=$(gcloud projects describe "$GCP_PROJECT_ID" --format="value(projectNumber)")
+# Set target Runtime Host Project, Central Audit Hub, and Region
+export GCP_PROJECT_ID="your-gcp-project-id"
+export LOGGING_PROJECT_ID="your-audit-logging-project-id"
+export GCP_REGION="europe-west1"
+export GCP_PROJECT_NUM="$(gcloud projects describe "$GCP_PROJECT_ID" --format='value(projectNumber)')"
 
-# Extract active Reasoning Engine URNs from Vertex AI
+# Extract active Reasoning Engine URNs from Vertex AI in europe-west1 (or read local deployed_urns.json)
 export SIM_URN=$(curl -4 -s -H "Authorization: Bearer $(gcloud auth print-access-token)" \
   "https://${GCP_REGION}-aiplatform.googleapis.com/v1beta1/projects/${GCP_PROJECT_NUM}/locations/${GCP_REGION}/reasoningEngines" \
-  | grep -B 1 '"displayName": "outage-simulator"' | grep 'projects/' | grep -o 'projects/[^"]*')
+  | grep -B 1 '"displayName": "outage-simulator"' | grep 'projects/' | grep -o 'projects/[^"]*' | head -n 1)
 
 export RCA_URN=$(curl -4 -s -H "Authorization: Bearer $(gcloud auth print-access-token)" \
   "https://${GCP_REGION}-aiplatform.googleapis.com/v1beta1/projects/${GCP_PROJECT_NUM}/locations/${GCP_REGION}/reasoningEngines" \
-  | grep -B 1 '"displayName": "rca-telemetry-expert"' | grep 'projects/' | grep -o 'projects/[^"]*')
+  | grep -B 1 '"displayName": "rca-telemetry-expert"' | grep 'projects/' | grep -o 'projects/[^"]*' | head -n 1)
 
 export RCA_A2A_URL="https://${GCP_REGION}-aiplatform.googleapis.com/v1beta1/${RCA_URN}/a2a"
 
 echo "========================================================"
-echo "GCP Project ID:                     $GCP_PROJECT_ID"
-echo "GCP Project Number:                 $GCP_PROJECT_NUM"
+echo "Runtime Host Project ID:            $GCP_PROJECT_ID ($GCP_PROJECT_NUM)"
+echo "Central Logging & Audit Hub:        $LOGGING_PROJECT_ID"
 echo "GCP Region:                         $GCP_REGION"
 echo "Outage Simulator URN:               $SIM_URN"
 echo "RCA Telemetry Expert URN:           $RCA_URN"
@@ -38,16 +39,17 @@ echo "========================================================"
 
 ### Component Reference Matrix
 
-| Component | Description | Format / Default |
+| Component | Description | Format / Value |
 | :--- | :--- | :--- |
-| **GCP Project ID** | Target Google Cloud Project | `<YOUR_PROJECT_ID>` (e.g. `sre-hitl`) |
-| **GCP Project Number** | Numerical identifier of your project | `<YOUR_PROJECT_NUM>` (e.g. `377676639711`) |
-| **GCP Region** | Region hosting Vertex AI Reasoning Engines | `<LOCATION>` (e.g. `us-central1`) |
-| **Gemini Enterprise Web App** | Web application console instance | `https://vertexaisearch.cloud.google.com/home/cid/<TENANT_ID>` |
+| **Runtime Host Project ID** | Spoke project hosting Reasoning Engines & GKE | `<PROJECT_ID>` (`<PROJECT_NUMBER>`) |
+| **Central Audit & Logging Hub** | Hub project hosting `sre_releases` BQ & Audit Sinks | `<LOGGING_PROJECT_ID>` (`central-audit-hub`) |
+| **GCP Region** | Region hosting Vertex AI Reasoning Engines & GKE | `europe-west1` |
+| **Per-Agent Service Accounts** | 4 Least-Privilege SAs in `<PROJECT_ID>` | `sre-investigator-sa`, `sre-remediator-sa`, `sre-reporter-sa`, `sre-simulator-sa` |
+| **Gemini Models** | Verified Vertex AI Model Tiering | `gemini-2.5-flash` (default) / `gemini-3.1-pro-preview` (Tier 3) |
 | **OAuth 2.0 Redirect URI** | Authorized redirect endpoint for 3LO | `https://vertexaisearch.cloud.google.com/oauth-redirect` |
-| **Outage Simulator Engine URN** | Serverless runtime URN for Chaos Engine | `projects/<PROJECT_NUM>/locations/<REGION>/reasoningEngines/<SIM_ENGINE_ID>` |
-| **RCA Telemetry Expert URN** | Serverless runtime URN for Diagnostician | `projects/<PROJECT_NUM>/locations/<REGION>/reasoningEngines/<RCA_ENGINE_ID>` |
-| **RCA Telemetry Expert A2A URL** | Direct HTTP+JSON A2A protocol endpoint | `https://<REGION>-aiplatform.googleapis.com/v1beta1/<RCA_URN>/a2a` |
+| **Outage Simulator Engine URN** | Serverless runtime URN for Chaos Engine | `projects/<PROJECT_NUMBER>/locations/europe-west1/reasoningEngines/<SIM_ENGINE_ID>` |
+| **RCA Telemetry Expert URN** | Serverless runtime URN for Diagnostician | `projects/<PROJECT_NUMBER>/locations/europe-west1/reasoningEngines/<RCA_ENGINE_ID>` |
+| **RCA Telemetry Expert A2A URL** | Direct HTTP+JSON A2A protocol endpoint | `https://europe-west1-aiplatform.googleapis.com/v1beta1/<RCA_URN>/a2a` |
 
 ---
 
@@ -55,79 +57,60 @@ echo "========================================================"
 
 The `rca-telemetry-expert` agent executes operations on behalf of the signed-in operator using Three-Legged OAuth (3LO).
 
-1. Open the [Google Cloud Console Credentials Page](https://console.cloud.google.com/apis/credentials) and ensure your target project is selected.
+1. Open the Google Cloud Console **APIs & Services -> Credentials** page (`https://console.cloud.google.com/apis/credentials?project=<PROJECT_ID>`).
 2. If prompted to configure the **OAuth consent screen**:
-   - Choose **Internal** (scoped to your Google Workspace organization) and click **Create**.
+   - Choose **Internal** (scoped to your Google Cloud organization, e.g., `example.com`) and click **Create**.
    - Set **App name**: `NovaSRE Assistant`.
    - Provide your support and developer contact email address.
-   - Click **Save and Continue** through the remaining steps.
 3. In the **Credentials** page:
    - Click **+ Create Credentials** → **OAuth client ID**.
    - Set **Application type**: **Web application**.
    - Set **Name**: `Gemini Enterprise SRE Client`.
-   - Under **Authorized redirect URIs**, click **+ ADD URI**.
-   - Paste:
+   - Under **Authorized redirect URIs**, add:
      ```text
      https://vertexaisearch.cloud.google.com/oauth-redirect
      ```
-   - Click **Create**.
-4. Copy and securely store the generated:
-   - **Client ID** (e.g., `<PROJECT_NUMBER>-<HASH>.apps.googleusercontent.com`)
-   - **Client Secret** (e.g., `GOCSPX-<SECRET>`)
+   - Click **Create** and securely store the **Client ID** and **Client Secret** in Google Cloud Secret Manager (`gcloud secrets`).
 
 ---
 
 ## 🤖 Step 2: Register the Outage Simulator in Gemini Enterprise
 
-The Outage Simulator is registered as a custom agent via the serverless Vertex AI Reasoning Engine runtime:
-
 1. Open your Gemini Enterprise administrative console or Agent Gallery.
-2. Click **Add Custom Agent** (or **Create Agent**).
-3. Select **Agent Runtime** (or **Vertex AI Reasoning Engine**).
-4. Enter the registration parameters:
+2. Click **Add Custom Agent** → **Agent Runtime** (Vertex AI Reasoning Engine).
+3. Enter the registration parameters:
    - **Agent Name**: `outage-simulator`
-   - **Display Name**: `NovaSRE Chaos Engine`
+   - **Display Name**: `NovaSRE Chaos Engine (11 Scenarios)`
    - **Reasoning Engine Resource Name / URN**: Use your resolved `$SIM_URN`:
      ```text
-     projects/<GCP_PROJECT_NUM>/locations/<GCP_REGION>/reasoningEngines/<SIM_ENGINE_ID>
+     projects/<PROJECT_NUMBER>/locations/europe-west1/reasoningEngines/<SIM_ENGINE_ID>
      ```
    - **Description**:
      ```text
-     NovaSRE Chaos Engine. Injects controlled failure modes (pod crashes, replica downscales, bad rollouts, DNS outages, NetworkPolicy isolation, Cloud NAT port drops, and broken service routing) into the target GKE cluster for demonstration and testing.
+     NovaSRE Chaos Engine (europe-west1). Injects 11 controlled failure modes across GKE Autopilot (online-boutique) and Enterprise GCP infrastructure (Direct Cloud Run IAP drift, Vertex AI 429 quota spikes, and Shared VPC / Log Sink lag).
      ```
-5. Click **Save / Register**.
+4. Click **Save / Register**.
 
 ---
 
 ## 🩺 Step 3: Register the RCA Telemetry Expert in Gemini Enterprise
 
-The RCA Telemetry Expert is registered as a **Custom A2A Agent** with interactive A2UI support:
-
 1. In the Gemini Enterprise Console, click **Add Custom Agent** → **Agent-to-Agent (A2A)**.
 2. In the **OAuth 2.0 Authentication** section, provide:
    - **Client ID**: `<YOUR_CLIENT_ID_FROM_STEP_1>`
    - **Client Secret**: `<YOUR_CLIENT_SECRET_FROM_STEP_1>`
-   - **Authorization URL**:
-     ```text
-     https://accounts.google.com/o/oauth2/auth?access_type=offline&prompt=consent
-     ```
-   - **Token URL**:
-     ```text
-     https://oauth2.googleapis.com/token
-     ```
-   - **Scope**:
-     ```text
-     https://www.googleapis.com/auth/cloud-platform
-     ```
-3. In the **Agent Card** JSON field, paste the following specification (substituting your resolved `$RCA_A2A_URL`):
+   - **Authorization URL**: `https://accounts.google.com/o/oauth2/auth?access_type=offline&prompt=consent`
+   - **Token URL**: `https://oauth2.googleapis.com/token`
+   - **Scope**: `https://www.googleapis.com/auth/cloud-platform`
+3. In the **Agent Card** JSON field, paste the following specification (substituting `<PROJECT_NUMBER>` and `<RCA_ENGINE_ID>`):
 
 ```json
 {
   "name": "rca-telemetry-expert",
-  "description": "The SRE RCA Telemetry Expert agent. Performs root-cause analysis, cross-correlates observability signals, and delegates GKE remediation under HITL gating.",
-  "version": "1.0",
+  "description": "NovaSRE RCA Telemetry Expert (europe-west1). Performs dual-project root-cause analysis across the runtime host project and central audit hub, screens with Model Armor, and delegates remediation across 11 playbooks under Tier 1 Auto-Recovery and Tier 2 A2UI HITL + PAM JIT gating.",
+  "version": "2.0",
   "protocolVersion": "0.3.0",
-  "url": "https://<GCP_REGION>-aiplatform.googleapis.com/v1beta1/projects/<GCP_PROJECT_NUM>/locations/<GCP_REGION>/reasoningEngines/<RCA_ENGINE_ID>/a2a",
+  "url": "https://europe-west1-aiplatform.googleapis.com/v1beta1/projects/<PROJECT_NUMBER>/locations/europe-west1/reasoningEngines/<RCA_ENGINE_ID>/a2a",
   "capabilities": {
     "streaming": true,
     "extensions": [
@@ -147,25 +130,28 @@ The RCA Telemetry Expert is registered as a **Custom A2A Agent** with interactiv
 
 ---
 
-## 🧪 Step 4: Testing & Verification in the Web App
+## 🧪 Step 4: Testing & Verification in Gemini Enterprise (11 Scenarios)
 
-1. Launch your Gemini Enterprise Web App.
-2. Log in using your authorized organizational account.
-
-### Test A: Trigger Chaos Engineering Outage
-In the Gemini Enterprise prompt:
+### Test A: Trigger GKE Scale Outage (`Scenario 1` — Tier 1 Auto-Recovery)
 ```text
-@outage-simulator Run the gke-scale-outage simulation — scale the frontend deployment in namespace default to 0 replicas.
+@outage-simulator Run the gke-scale-outage simulation — scale the frontend deployment in namespace default in cluster online-boutique (europe-west1) to 0 replicas.
 ```
-* **Expected Outcome**: The Chaos Engine invokes GKE and downscales `frontend` to 0 replicas, causing HTTP 503 errors on the store.
-
-### Test B: Trigger Autonomous RCA & HITL Remediation
-In the Gemini Enterprise prompt:
 ```text
-@rca-telemetry-expert The online-boutique store is down and returning HTTP 503 errors. Investigate root cause and remediate.
+@rca-telemetry-expert The online-boutique store in europe-west1 is returning HTTP 503 errors. Investigate root cause and remediate.
 ```
-* **Expected Outcome**:
-  1. The RCA agent triages Cloud Logging, Cloud Monitoring, and GKE workload status via OneMCP.
-  2. Diagnoses that `frontend` replicas were dropped to 0.
-  3. **Tier 1 (Auto-Recovery)**: Autonomously delegates to `remediation-executor` over A2A and restores the service.
-  4. **Tier 2 (Gated HITL Approval)**: Renders an interactive **A2UI widget** inline with an **`[ ✅ Approve & Execute ]`** button. Upon clicking approve, it executes the remediation via PAM JIT elevation and confirms recovery.
+
+### Test B: Trigger Direct Cloud Run IAP Drift (`Scenario 9` — Tier 2 HITL + PAM JIT)
+```text
+@outage-simulator Run the gcp-cloudrun-iap-drift simulation on sre-operator-portal in europe-west1.
+```
+```text
+@rca-telemetry-expert Direct Cloud Run IAP on sre-operator-portal is returning 403 Forbidden / 403 org_internal. Correlate audit logs in the central audit hub and propose Playbook 9 recovery.
+```
+
+### Test C: Trigger Vertex AI Quota Failover (`Scenario 10` — Tier 1 Auto-Recovery)
+```text
+@outage-simulator Run the gcp-vertex-quota-spike simulation in europe-west1.
+```
+```text
+@rca-telemetry-expert Vertex AI Reasoning Engine requests are failing with HTTP 429 RESOURCE_EXHAUSTED and 404 gemini-3.7-flash. Correlate with agent_analytics in the central audit hub and execute Playbook 10 failover.
+```

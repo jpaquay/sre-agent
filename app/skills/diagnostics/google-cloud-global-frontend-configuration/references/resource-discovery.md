@@ -3,7 +3,7 @@
 This reference document details how to execute gcloud commands to discover and list existing Google Cloud resources (Cloud Storage buckets, Compute Engine Managed Instance Groups, GKE clusters, and Cloud Run services) in the project to assist with load balancer configuration.
 
 ## Target Environment Assumptions
-This resource discovery flow assumes it is executed in an environment (such as Gemini CLI, Antigravity, or a configured gLinux terminal) where the Google Cloud SDK (`gcloud`) is installed and has active credentials for the target project. If `gcloud` is not available, the agent must skip discovery and prompt the user to input their resource names manually.
+This resource discovery flow assumes it is executed in an environment (such as Gemini CLI, Antigravity, or a configured Linux terminal) where the Google Cloud SDK (`gcloud`) is installed and has active credentials for the target project. If `gcloud` is not available, the agent must skip discovery and prompt the user to input their resource names manually.
 
 ---
 

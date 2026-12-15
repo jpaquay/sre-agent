@@ -1,0 +1,29 @@
+{
+  "project_id": "your-gcp-project-id",
+  "project_number": "000000000000",
+  "logging_project_id": "your-audit-logging-project-id",
+  "location": "europe-west1",
+  "gemini_model": "gemini-2.5-flash",
+  "gemini_pro_model": "gemini-3.1-pro-preview",
+  "gke_cluster_name": "online-boutique",
+  "gke_cluster_region": "europe-west1",
+  "rca-telemetry-expert": "projects/000000000000/locations/europe-west1/reasoningEngines/<RCA_ENGINE_ID>",
+  "remediation-executor": "projects/000000000000/locations/europe-west1/reasoningEngines/<REMEDIATOR_ENGINE_ID>",
+  "outage-simulator": "projects/000000000000/locations/europe-west1/reasoningEngines/<SIMULATOR_ENGINE_ID>",
+  "incident-report-writer": "projects/000000000000/locations/europe-west1/reasoningEngines/<REPORTER_ENGINE_ID>",
+  "NOVASRE_RCA_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<RCA_ENGINE_ID>",
+  "NOVASRE_REMEDIATOR_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<REMEDIATOR_ENGINE_ID>",
+  "NOVASRE_SIMULATOR_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<SIMULATOR_ENGINE_ID>",
+  "NOVASRE_REPORTER_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<REPORTER_ENGINE_ID>",
+  "INVESTIGATOR_AGENT_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<RCA_ENGINE_ID>",
+  "REMEDIATION_AGENT_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<REMEDIATOR_ENGINE_ID>",
+  "OUTAGE_SIMULATOR_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<SIMULATOR_ENGINE_ID>",
+  "INCIDENT_REPORT_WRITER_URN": "projects/000000000000/locations/europe-west1/reasoningEngines/<REPORTER_ENGINE_ID>",
+  "service_accounts": {
+    "rca-telemetry-expert": "sre-investigator-sa@your-gcp-project-id.iam.gserviceaccount.com",
+    "remediation-executor": "sre-remediator-sa@your-gcp-project-id.iam.gserviceaccount.com",
+    "incident-report-writer": "sre-reporter-sa@your-gcp-project-id.iam.gserviceaccount.com",
+    "outage-simulator": "sre-simulator-sa@your-gcp-project-id.iam.gserviceaccount.com"
+  },
+  "deployed_at": "<ISO_8601_TIMESTAMP>"
+}
